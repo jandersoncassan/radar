@@ -1,0 +1,82 @@
+# F0 — Fundação
+
+Status: em andamento · Tag: nenhuma (a F1 gera `v0.1.0`)
+
+## Objetivo
+
+Repositório, decisões e esteira mínima prontos, com o Caddy do repositório servindo `https://radar.jandetech.com`.
+
+## Escopo
+
+- Dentro:
+  - Repositório público com ruleset na `main`, secret scanning e push protection
+  - Esqueleto do monorepo, `.gitignore`, `.gitattributes`, `.editorconfig`, `CLAUDE.md`, template de PR
+  - ADR-001 a ADR-006
+  - `infra/compose/docker-compose.yml` com o Caddy e página provisória
+  - CI inicial: lint de Markdown e YAML, validação do Compose e do Caddyfile
+  - Deploy manual documentado e runbook do VPS
+- Fora:
+  - Qualquer app (começa na F1)
+  - Deploy automático (F5)
+
+## Decisões
+
+- [ADR-001](../../adr/ADR-001-monorepo.md) Monorepo
+- [ADR-002](../../adr/ADR-002-agente-acessa-dados-por-mcp.md) Agente acessa dados só por MCP
+- [ADR-003](../../adr/ADR-003-postgres-pgvector-banco-unico.md) Postgres + pgvector
+- [ADR-004](../../adr/ADR-004-compose-em-vps-unico.md) Compose num único VPS
+- [ADR-005](../../adr/ADR-005-agente-python-claude-agent-sdk.md) Agente em Python com Claude Agent SDK
+- [ADR-006](../../adr/ADR-006-conteudo-informativo.md) Conteúdo informativo
+
+## Arquitetura da fase
+
+Só o Caddy, servindo uma página estática em `infra/caddy/site`, com TLS automático. As redes `edge` (Caddy) e `internal` (serviços futuros) já existem no Compose.
+
+## Como rodar localmente
+
+```bash
+cd infra/compose
+cp .env.example .env
+# no .env: RADAR_DOMAIN=localhost
+docker compose up -d
+```
+
+Abra `https://localhost` (o Caddy usa um certificado local; o navegador vai avisar).
+
+## Como testar
+
+- CI do PR verde (lint e validações)
+- `docker compose ps` mostra `radar-caddy` como `healthy`
+- `https://radar.jandetech.com` mostra a página "Radar Agent · em construção"
+
+## Deploy
+
+Primeira vez, no VPS como `jande`:
+
+```bash
+git clone https://github.com/jandersoncassan/radar.git ~/radar
+cd ~/radar/infra/compose
+cp .env.example .env && nano .env    # ACME_EMAIL real
+docker compose up -d
+```
+
+Próximas vezes: `~/radar/infra/scripts/deploy.sh`.
+
+## Critério de pronto
+
+- [ ] Primeiro PR aberto, revisado e mergeado na `main` protegida
+- [ ] `https://radar.jandetech.com` servido pelo Compose do repositório
+- [ ] Push com uma chave falsa bloqueado pelo push protection
+- [ ] Este README fechado com lições aprendidas
+
+## Métricas
+
+Não se aplica nesta fase.
+
+## Lições aprendidas
+
+A preencher ao fechar a fase.
+
+## Próximos passos
+
+F1: `market-data-mcp` em Spring AI. Decidir antes o provedor de cotações da B3.

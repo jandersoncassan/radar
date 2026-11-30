@@ -1,0 +1,40 @@
+name: radar
+
+services:
+  # Próximas fases entram aqui, sempre sem "ports:" e na rede "internal":
+  # market-data-mcp (F1), agent (F2), knowledge-mcp (F3), postgres (F1/F3), portal (F4)
+  caddy:
+    image: caddy:2-alpine
+    container_name: radar-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      RADAR_DOMAIN: ${RADAR_DOMAIN:?defina RADAR_DOMAIN no .env}
+      ACME_EMAIL: ${ACME_EMAIL:?defina ACME_EMAIL no .env}
+    volumes:
+      - ../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../caddy/site:/srv:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  edge:
+  internal:
+    internal: true

@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs-e-infra:
+    name: docs e infra
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint de Markdown
+        run: npx --yes markdownlint-cli2 "**/*.md" "#**/node_modules"
+
+      - name: Lint de YAML
+        run: |
+          pip install --quiet yamllint
+          yamllint .
+
+      - name: Valida o docker-compose
+        run: docker compose -f infra/compose/docker-compose.yml --env-file infra/compose/.env.example config -q
+
+      - name: Valida o Caddyfile
+        run: |
+          docker run --rm \
+            -e RADAR_DOMAIN=example.com -e ACME_EMAIL=ci@example.com \
+            -v "$PWD/infra/caddy:/etc/caddy:ro" \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile

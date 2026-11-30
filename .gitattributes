@@ -1,0 +1,9 @@
+# Normaliza fins de linha: LF no repositório e no checkout (o VPS é Linux)
+* text=auto eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.pdf binary

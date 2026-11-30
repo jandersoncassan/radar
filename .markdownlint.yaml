@@ -1,0 +1,6 @@
+default: true
+MD013: false          # sem limite de tamanho de linha
+MD024:
+  siblings_only: true # títulos repetidos só são erro entre irmãos
+MD033: false          # HTML inline permitido
+MD041: false          # arquivo pode não começar com H1 (ex.: templates)

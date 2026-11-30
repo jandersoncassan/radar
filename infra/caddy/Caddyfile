@@ -1,0 +1,19 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$RADAR_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# F0: página estática provisória. Na F4 o portal assume esta rota.
+	root * /srv
+	file_server
+}

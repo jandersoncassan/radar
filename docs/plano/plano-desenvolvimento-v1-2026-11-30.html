@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar Agent — Plano de Desenvolvimento v1</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#16181c,#ececec);--quiet:light-dark(#5f6368,#a7a7a7);--edge:light-dark(#9a9a90,#6f6f6a);--rule:light-dark(#e2e2dc,#2e2e2e);--accent:light-dark(#1f6fd1,#5aa2ff);--tint:light-dark(#f2f2ee,#1b1b1b);--code:light-dark(#f4f4f2,#1c1c1c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:40px max(4vw,16px) 64px}
+h1{font-size:clamp(30px,4.5vw,42px);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+.meta{color:var(--quiet);font-size:14px;margin:0 0 8px}
+.hist{font-size:14px;color:var(--quiet);border-left:3px solid var(--accent);padding:4px 0 4px 12px;margin:16px 0 28px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 32px}
+nav a{font-size:13px;color:var(--ink);text-decoration:none;border:1px solid var(--rule);border-radius:999px;padding:5px 11px}
+nav a:hover{border-color:var(--ink)}
+h2{font-size:24px;line-height:1.2;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--rule)}
+p,li{max-width:72ch}
+ul,ol{padding-left:1.3em}
+li{margin:3px 0}
+ul.check{list-style:none;padding-left:0}
+ul.check li::before{content:"☐ ";color:var(--quiet)}
+code{font:13.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre code{background:none;padding:0}
+.tw{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{border-bottom:2px solid var(--ink)}
+figure{margin:20px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:13px;color:var(--quiet);margin-top:6px}
+svg .t{fill:var(--ink)} svg .q{fill:var(--quiet)} svg .b{fill:none;stroke:var(--edge);stroke-width:1.25}
+svg .a{fill:var(--accent);fill-opacity:.12;stroke:var(--accent);stroke-width:2} svg .ln{fill:none;stroke:var(--edge);stroke-width:1.25}
+svg .r{stroke:var(--rule)} svg .vps{fill:var(--tint);stroke:var(--edge);stroke-width:1;stroke-dasharray:4 4} svg .ah{fill:var(--edge)}
+footer{margin-top:56px;font-size:13px;color:var(--quiet);border-top:1px solid var(--rule);padding-top:12px}
+@media print{nav{display:none}h2{break-after:avoid}figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Radar Agent — Plano de Desenvolvimento</h1>
+<p class="meta">Versão 1 · 30/11/2026 · Jande</p>
+<p class="hist">Snapshot histórico do plano. A versão viva fica no documento do Claude; mudanças relevantes geram uma nova versão neste diretório.</p>
+
+<nav>
+<a href="#visao">Visão</a><a href="#arquitetura">Arquitetura</a><a href="#stack">Stack</a><a href="#repo">Repositório</a><a href="#fases">Fases</a><a href="#f0">F0</a><a href="#f1">F1</a><a href="#f2">F2</a><a href="#f3">F3</a><a href="#f4">F4</a><a href="#f5">F5</a><a href="#f6">F6</a><a href="#f7">F7</a><a href="#riscos">Riscos</a><a href="#template">Template</a>
+</nav>
+
+<h2 id="visao">Visão e objetivos</h2>
+<p>O Radar Agent é um agente de inteligência de mercado que pesquisa notícias, cruza o que encontra com dados de um backend próprio via MCP e com o próprio histórico via RAG, e publica relatórios e uma newsletter em <code>radar.jandetech.com</code>. Ele é, ao mesmo tempo, um produto pessoal e o laboratório onde cada padrão é treinado antes de ir para o corporativo.</p>
+<p><strong>Objetivos de produto</strong></p>
+<ul>
+<li>Relatório semanal automático da watchlist, com fontes citadas</li>
+<li>Análise sob demanda de um ativo ou tema, disparada pelo portal</li>
+<li>Histórico consultável: o agente compara o que vê hoje com o que já analisou</li>
+<li>Newsletter por e-mail com o resumo da semana</li>
+</ul>
+<p><strong>Objetivos de aprendizado</strong></p>
+<ul>
+<li>MCP dos dois lados: construir servidores (Java e Python) e consumi-los a partir do agente</li>
+<li>Agente com tool use, limites de custo e saída estruturada</li>
+<li>RAG de ponta a ponta: ingestão, embeddings, busca híbrida e avaliação de retrieval</li>
+<li>Evals e guardrails como parte do pipeline, não como etapa final</li>
+<li>Fluxo profissional: PRs revisados, CI/CD, deploy, observabilidade e operação</li>
+</ul>
+<p><strong>Princípios</strong></p>
+<ul>
+<li>Caráter informativo: o Radar analisa e cita fontes; não recomenda compra ou venda</li>
+<li>Toda fase termina em produção, com critério de pronto verificável</li>
+<li>Tudo como código e documentado no repositório: infra, prompts, evals e decisões</li>
+<li>Segredos fora do Git, sempre</li>
+</ul>
+<p><strong>Fora de escopo</strong>: execução de ordens, dados em tempo real (tick a tick), multiusuário com cadastro público e app mobile.</p>
+
+<h2 id="arquitetura">Arquitetura alvo</h2>
+<p>Um único agente orquestra tudo e só acessa dados por MCP. Todos os serviços rodam num VPS, numa rede interna do Docker, e só o Caddy fica exposto à internet.</p>
+<figure>
+<svg viewBox="0 0 760 488" role="img" aria-label="O agente só acessa dados por MCP; tudo roda num único VPS" font-size="13" font-family="system-ui,sans-serif">
+<defs><marker id="arq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="t" x="24" y="30" font-size="15" font-weight="600">O agente só acessa dados por MCP; tudo roda num único VPS</text>
+<rect class="vps" x="24" y="130" width="712" height="340" rx="8"/>
+<text class="q" x="40" y="456" font-size="11.5">VPS Hostinger · Docker Compose · rede interna</text>
+<g class="ln">
+<path d="M128 108V170" marker-end="url(#arq)"/><path d="M128 218V250" marker-end="url(#arq)"/><path d="M208 274H264" marker-end="url(#arq)"/>
+<path d="M364 190V108" marker-end="url(#arq)"/><path d="M616 160V108" marker-end="url(#arq)"/><path d="M464 214H492V188H520" marker-end="url(#arq)"/>
+<path d="M464 268H520" marker-end="url(#arq)"/><path d="M128 298V398H264" marker-end="url(#arq)"/><path d="M364 290V372" marker-end="url(#arq)"/>
+<path d="M616 296V372" marker-end="url(#arq)"/><path d="M712 188H726V398H712" marker-end="url(#arq)"/>
+</g>
+<rect class="b" x="48" y="60" width="160" height="48" rx="8"/><text class="t" x="128" y="88" text-anchor="middle">Você (navegador)</text>
+<rect class="b" x="264" y="60" width="200" height="48" rx="8"/><text class="t" x="364" y="80" text-anchor="middle" font-weight="600">API Anthropic</text><text class="q" x="364" y="98" text-anchor="middle" font-size="11.5">Claude + web search</text>
+<rect class="b" x="520" y="60" width="192" height="48" rx="8"/><text class="t" x="616" y="80" text-anchor="middle" font-weight="600">API de cotações</text><text class="q" x="616" y="98" text-anchor="middle" font-size="11.5">dados de mercado da B3</text>
+<rect class="b" x="48" y="170" width="160" height="48" rx="8"/><text class="t" x="128" y="198" text-anchor="middle">Caddy (TLS + auth)</text>
+<rect class="b" x="48" y="250" width="160" height="48" rx="8"/><text class="t" x="128" y="278" text-anchor="middle">portal (Next.js)</text>
+<rect class="a" x="264" y="190" width="200" height="100" rx="8"/><text class="t" x="364" y="214" text-anchor="middle" font-weight="600">agent (Python)</text>
+<text class="t" x="364" y="234" text-anchor="middle" font-size="11.5">Claude Agent SDK</text><text class="t" x="364" y="252" text-anchor="middle" font-size="11.5">scheduler + worker</text><text class="t" x="364" y="270" text-anchor="middle" font-size="11.5">relatórios e newsletter</text>
+<rect class="b" x="520" y="160" width="192" height="56" rx="8"/><text class="t" x="616" y="182" text-anchor="middle" font-weight="600">market-data-mcp</text><text class="q" x="616" y="200" text-anchor="middle" font-size="11.5">Java + Spring AI</text>
+<rect class="b" x="520" y="240" width="192" height="56" rx="8"/><text class="t" x="616" y="262" text-anchor="middle" font-weight="600">knowledge-mcp</text><text class="q" x="616" y="280" text-anchor="middle" font-size="11.5">Python · RAG</text>
+<rect class="b" x="264" y="372" width="448" height="52" rx="8"/><text class="t" x="488" y="392" text-anchor="middle" font-weight="600">Postgres + pgvector</text><text class="q" x="488" y="410" text-anchor="middle" font-size="11.5">schemas market · knowledge · reports · jobs</text>
+<text class="q" x="136" y="148" font-size="11.5">HTTPS</text><text class="q" x="236" y="266" text-anchor="middle" font-size="11.5">job</text>
+<text class="q" x="506" y="180" text-anchor="middle" font-size="11.5">MCP</text><text class="q" x="492" y="260" text-anchor="middle" font-size="11.5">MCP</text>
+</svg>
+<figcaption>Arquitetura alvo · 6 serviços num VPS, 3 serviços externos</figcaption>
+</figure>
+<p>O agente, em destaque, é o único que fala com os dois MCP servers; o portal só grava jobs e lê relatórios no Postgres.</p>
+<div class="tw"><table>
+<thead><tr><th>Componente</th><th>Papel</th><th>Tecnologia</th></tr></thead>
+<tbody>
+<tr><td>Caddy</td><td>Borda: TLS, roteamento e autenticação do portal</td><td>Caddy 2</td></tr>
+<tr><td>portal</td><td>Lista, filtra e baixa relatórios; dispara análises sob demanda</td><td>Next.js (TypeScript)</td></tr>
+<tr><td>agent</td><td>Orquestra a análise, agenda execuções e gera os relatórios</td><td>Python + Claude Agent SDK</td></tr>
+<tr><td>market-data-mcp</td><td>Watchlist, cotações e indicadores expostos como tools MCP</td><td>Java + Spring Boot + Spring AI</td></tr>
+<tr><td>knowledge-mcp</td><td>Busca no histórico e nos documentos (RAG) exposta como tool MCP</td><td>Python + MCP SDK</td></tr>
+<tr><td>postgres</td><td>Banco único, um schema por contexto: <code>market</code>, <code>knowledge</code>, <code>reports</code>, <code>jobs</code></td><td>Postgres + pgvector</td></tr>
+</tbody></table></div>
+<p>Serviços externos: API da Anthropic (modelo e web search), uma API de cotações da B3 e um provedor de e-mail.</p>
+<p><strong>Fluxo agendado</strong>: toda segunda de manhã, o scheduler aciona o agente, que lê a watchlist e as cotações no market-data-mcp, pesquisa notícias na web, consulta o histórico no knowledge-mcp, escreve o relatório, salva em <code>reports</code>, indexa o próprio relatório no RAG e envia a newsletter.</p>
+<p><strong>Fluxo sob demanda</strong>: o portal grava um job em <code>jobs</code>; o worker do agente pega o job, roda o mesmo fluxo para o ativo ou tema pedido e o relatório aparece no portal.</p>
+
+<h2 id="stack">Stack e decisões iniciais</h2>
+<p>A stack mistura Java e Python de propósito: é o mesmo cenário do corporativo, em que o agente fala com sistemas Java por MCP. As escolhas marcadas como "em aberto" se decidem na fase indicada.</p>
+<div class="tw"><table>
+<thead><tr><th>Camada</th><th>Escolha</th><th>Fase</th><th>Por quê</th></tr></thead>
+<tbody>
+<tr><td>Agente</td><td>Python 3.13 + Claude Agent SDK</td><td>F2</td><td>Mesmo motor do Claude Code; tool use, MCP e subagentes prontos</td></tr>
+<tr><td>Modelo</td><td>Claude Sonnet como padrão; Haiku para tarefas simples</td><td>F2</td><td>Equilíbrio custo e qualidade; o modelo fica em configuração, não no código</td></tr>
+<tr><td>Busca web</td><td>Web search da API da Anthropic</td><td>F2</td><td>Sem outro fornecedor; fontes já vêm citadas</td></tr>
+<tr><td>MCP de dados</td><td>Java 25 + Spring Boot + Spring AI MCP Server (Streamable HTTP)</td><td>F1</td><td>Padrão que vai para o corporativo: expor sistemas Java como tools</td></tr>
+<tr><td>Cotações</td><td>API pública da B3 (provedor em aberto)</td><td>F1</td><td>Avaliar limites e termos de uso do plano gratuito</td></tr>
+<tr><td>RAG</td><td>Postgres + pgvector, busca híbrida (vetor + texto)</td><td>F3</td><td>Um banco só, sem infra extra no VPS de 8 GB</td></tr>
+<tr><td>Embeddings</td><td>Provedor em aberto (API ou modelo local)</td><td>F3</td><td>Decidir por qualidade em português e custo</td></tr>
+<tr><td>Portal</td><td>Next.js (TypeScript)</td><td>F4</td><td>Lista, download e disparo de jobs</td></tr>
+<tr><td>Relatórios</td><td>Markdown → HTML e PDF</td><td>F4</td><td>Um formato fonte, várias saídas</td></tr>
+<tr><td>E-mail</td><td>Provedor transacional (em aberto)</td><td>F4</td><td>Plano gratuito basta para uso pessoal</td></tr>
+<tr><td>Observabilidade</td><td>OpenTelemetry + Langfuse (Cloud ou self-host, em aberto)</td><td>F6</td><td>Trace por execução, custo e latência</td></tr>
+<tr><td>Infra</td><td>Hostinger KVM 2, Docker Compose, Caddy, GHCR, GitHub Actions</td><td>F0</td><td>Já provisionado e endurecido</td></tr>
+</tbody></table></div>
+<p><strong>ADRs iniciais</strong> (escritos na F0, em <code>docs/adr/</code>):</p>
+<ol>
+<li>ADR-001 Monorepo único para todos os serviços</li>
+<li>ADR-002 O agente só acessa dados por MCP (Streamable HTTP na rede interna)</li>
+<li>ADR-003 Postgres com pgvector como banco único, um schema por contexto</li>
+<li>ADR-004 Docker Compose num único VPS; só o Caddy é exposto</li>
+<li>ADR-005 Agente em Python com o Claude Agent SDK</li>
+<li>ADR-006 Conteúdo informativo, sem recomendação de investimento</li>
+</ol>
+
+<h2 id="repo">Repositório e forma de trabalho</h2>
+<p>Um monorepo <code>radar</code>, um PR pequeno por entrega e a documentação da fase escrita junto com o código, nunca depois.</p>
+<pre><code>radar/
+├── apps/
+│   ├── market-data-mcp/    # Java + Spring AI (IntelliJ)
+│   ├── knowledge-mcp/      # Python, RAG (VS Code)
+│   ├── agent/              # Python, Claude Agent SDK (VS Code)
+│   └── portal/             # Next.js (VS Code)
+├── contracts/              # schemas JSON do relatório e dos jobs
+├── evals/                  # golden set, rubricas e runner
+├── infra/
+│   ├── compose/            # docker-compose.yml + override de dev
+│   ├── caddy/              # Caddyfile
+│   └── scripts/            # deploy, backup, restore
+├── docs/
+│   ├── adr/                # decisões de arquitetura
+│   ├── fases/              # F0 … F7, um README por fase
+│   └── runbooks/           # operação e receita do VPS
+├── .github/workflows/      # CI por app + deploy
+└── CLAUDE.md               # contexto do projeto para o Claude Code</code></pre>
+<p><strong>Ferramentas</strong></p>
+<ul>
+<li>IntelliJ IDEA para o <code>market-data-mcp</code> (Spring Boot e Spring AI)</li>
+<li>VS Code para <code>agent</code>, <code>knowledge-mcp</code>, <code>portal</code> e infra, com Dev Containers opcional</li>
+<li>Claude Code no terminal das duas IDEs, guiado pelo <code>CLAUDE.md</code> e por um <code>CLAUDE.md</code> por app</li>
+<li>Docker Desktop no seu computador para rodar a stack local com o mesmo Compose do VPS</li>
+</ul>
+<p><strong>Fluxo de Git</strong></p>
+<ul>
+<li><code>main</code> protegida: só entra por PR, sem force push</li>
+<li>Branches curtas por entrega: <code>feat/f1-quote-tool</code>, <code>fix/f2-timeout</code>, <code>docs/f0-adrs</code></li>
+<li>Conventional Commits (<code>feat:</code>, <code>fix:</code>, <code>docs:</code>, <code>chore:</code>), squash merge</li>
+<li>Template de PR: o quê, por quê, como testar, checklist da fase</li>
+<li>Revisão em duas camadas: Claude Code como revisor automático no PR e você como aprovador</li>
+<li>Tag ao fechar cada fase: <code>v0.1.0</code> = F1, <code>v0.2.0</code> = F2, e assim por diante</li>
+</ul>
+<p><strong>Documentação por fase</strong></p>
+<ul>
+<li><code>docs/fases/FX/README.md</code> nasce no primeiro PR da fase, seguindo o template do fim deste plano, e fecha com as lições aprendidas</li>
+<li>Toda decisão que muda a arquitetura vira um ADR</li>
+<li>Toda operação manual vira runbook; a Receita do VPS migra para <code>docs/runbooks/</code></li>
+<li>Este plano é a visão geral; o detalhe de cada fase vive no repositório</li>
+</ul>
+
+<h2 id="fases">Visão geral das fases</h2>
+<p>São oito fases, e cada uma termina com algo rodando em <code>radar.jandetech.com</code> e um critério de pronto verificável. F0 a F3 constroem o núcleo (infra, dados, agente e memória); F4 a F7 transformam o núcleo em produto, automatizam a operação, garantem a qualidade e fazem a ponte para o corporativo.</p>
+<p>As fases são sequenciais, com duas exceções: o CI básico (lint e testes no PR) nasce na F0 e cresce a cada fase, e os primeiros casos do golden set de evals são coletados desde a F2. Não há datas: o ritmo é seu, e uma fase só fecha quando o critério de pronto passa.</p>
+<figure>
+<svg viewBox="0 0 760 340" role="img" aria-label="Cada fase termina em produção, com um critério de pronto" font-size="11.5" font-family="system-ui,sans-serif">
+<defs><marker id="road" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="t" x="24" y="30" font-size="15" font-weight="600">Cada fase termina em produção, com um critério de pronto</text>
+<g class="ln">
+<path d="M190 112H206" marker-end="url(#road)"/><path d="M372 112H388" marker-end="url(#road)"/><path d="M554 112H570" marker-end="url(#road)"/>
+<path d="M653 164V188H107V212" marker-end="url(#road)"/>
+<path d="M190 264H206" marker-end="url(#road)"/><path d="M372 264H388" marker-end="url(#road)"/><path d="M554 264H570" marker-end="url(#road)"/>
+</g>
+<rect class="a" x="24" y="60" width="166" height="104" rx="8"/><line class="r" x1="40" y1="132" x2="174" y2="132"/>
+<text class="t" x="40" y="84" font-size="13" font-weight="600">F0 Fundação</text><text class="t" x="40" y="104">repo, ADRs, Compose</text><text class="t" x="40" y="120">CI básico</text><text class="q" x="40" y="152">site vindo do repo</text>
+<rect class="b" x="206" y="60" width="166" height="104" rx="8"/><line class="r" x1="222" y1="132" x2="356" y2="132"/>
+<text class="t" x="222" y="84" font-size="13" font-weight="600">F1 Dados + MCP</text><text class="t" x="222" y="104">market-data-mcp</text><text class="t" x="222" y="120">tools de cotações</text><text class="q" x="222" y="152">tools no Inspector</text>
+<rect class="b" x="388" y="60" width="166" height="104" rx="8"/><line class="r" x1="404" y1="132" x2="538" y2="132"/>
+<text class="t" x="404" y="84" font-size="13" font-weight="600">F2 Agente</text><text class="t" x="404" y="104">Agent SDK + MCP</text><text class="t" x="404" y="120">web search, fontes</text><text class="q" x="404" y="152">1º relatório real</text>
+<rect class="b" x="570" y="60" width="166" height="104" rx="8"/><line class="r" x1="586" y1="132" x2="720" y2="132"/>
+<text class="t" x="586" y="84" font-size="13" font-weight="600">F3 RAG</text><text class="t" x="586" y="104">pgvector, híbrida</text><text class="t" x="586" y="120">knowledge-mcp</text><text class="q" x="586" y="152">recall@5 medido</text>
+<rect class="b" x="24" y="212" width="166" height="104" rx="8"/><line class="r" x1="40" y1="284" x2="174" y2="284"/>
+<text class="t" x="40" y="236" font-size="13" font-weight="600">F4 Produto</text><text class="t" x="40" y="256">portal, PDF, fila</text><text class="t" x="40" y="272">agenda + newsletter</text><text class="q" x="40" y="304">relatório semanal</text>
+<rect class="b" x="206" y="212" width="166" height="104" rx="8"/><line class="r" x1="222" y1="284" x2="356" y2="284"/>
+<text class="t" x="222" y="236" font-size="13" font-weight="600">F5 CI/CD</text><text class="t" x="222" y="256">Actions, GHCR, SSH</text><text class="t" x="222" y="272">backup, alertas</text><text class="q" x="222" y="304">merge vira deploy</text>
+<rect class="b" x="388" y="212" width="166" height="104" rx="8"/><line class="r" x1="404" y1="284" x2="538" y2="284"/>
+<text class="t" x="404" y="236" font-size="13" font-weight="600">F6 Qualidade</text><text class="t" x="404" y="256">evals no PR</text><text class="t" x="404" y="272">guardrails, tracing</text><text class="q" x="404" y="304">PR pior é barrado</text>
+<rect class="b" x="570" y="212" width="166" height="104" rx="8"/><line class="r" x1="586" y1="284" x2="720" y2="284"/>
+<text class="t" x="586" y="236" font-size="13" font-weight="600">F7 Corporativo</text><text class="t" x="586" y="256">piloto triagem PIX</text><text class="t" x="586" y="272">arquitetura de ref.</text><text class="q" x="586" y="304">proposta apresentada</text>
+</svg>
+<figcaption>Roadmap · 8 fases, núcleo (F0–F3) e produto (F4–F7)</figcaption>
+</figure>
+<p>Abaixo da linha de cada fase está o seu critério de pronto resumido; a F0, em destaque, é a próxima. A F6 fecha o Radar como produto (tag <code>v1.0.0</code>).</p>
+
+<h2 id="f0">F0 Fundação</h2>
+<p><strong>Objetivo</strong>: ter o repositório, as decisões e a esteira mínima prontos, com o Caddy do repositório servindo <code>radar.jandetech.com</code>. O VPS já está endurecido (ver Receita do VPS).</p>
+<p><strong>Escopo</strong></p>
+<ul>
+<li>Repositório <code>radar</code> no GitHub: ruleset da <code>main</code>, secret scanning e push protection</li>
+<li>Esqueleto do monorepo, <code>.gitignore</code>, <code>.editorconfig</code>, <code>CLAUDE.md</code> e template de PR</li>
+<li>ADR-001 a ADR-006 escritos</li>
+<li><code>infra/compose/docker-compose.yml</code> com o Caddy e uma página estática de placeholder</li>
+<li><code>.env.example</code> e a regra de segredos (GitHub Secrets e <code>.env</code> só no VPS)</li>
+<li>Workflow de CI inicial: lint de Markdown, YAML e Compose em todo PR</li>
+<li>Deploy manual documentado: <code>git pull</code> + <code>docker compose up -d</code> no VPS</li>
+<li>Receita do VPS migrada para <code>docs/runbooks/</code></li>
+</ul>
+<p><strong>Critério de pronto</strong></p>
+<ul class="check">
+<li>Primeiro PR aberto, revisado e mergeado na <code>main</code> protegida</li>
+<li><code>https://radar.jandetech.com</code> servido pelo Compose do repositório</li>
+<li>Push com uma chave falsa bloqueado pelo push protection</li>
+<li><code>docs/fases/F0/README.md</code> fechado com lições aprendidas</li>
+</ul>
+<p><strong>Aprendizado-chave</strong>: governança do repositório e o hábito de decidir por ADR.</p>
+
+<h2 id="f1">F1 market-data-service + MCP server</h2>
+<p><strong>Objetivo</strong>: um backend Spring Boot que guarda a watchlist, busca cotações e calcula indicadores, exposto como MCP server. É o mesmo padrão que você vai usar para expor sistemas internos ao agente no corporativo.</p>
+<p><strong>Escopo</strong></p>
+<ul>
+<li>Domínio: watchlist e carteira fictícia, schema <code>market</code> versionado com Flyway</li>
+<li>Cliente da API de cotações, com cache, timeout e retry</li>
+<li>Indicadores: variação no período, médias móveis e volatilidade</li>
+<li>Tools MCP somente leitura: <code>list_watchlist</code>, <code>get_quote</code>, <code>get_history</code>, <code>get_indicators</code></li>
+<li>Alteração da watchlist fora do agente, por endpoint REST administrativo</li>
+<li>Testes unitários e de integração com Testcontainers</li>
+<li>Container na rede interna, sem porta publicada</li>
+<li>CI do app: build, testes e análise estática no PR</li>
+</ul>
+<p><strong>Critério de pronto</strong></p>
+<ul class="check">
+<li>Tools listados e chamados pelo MCP Inspector</li>
+<li>Claude Code no seu computador conectado ao servidor, respondendo "como está minha watchlist?" só com os tools</li>
+<li>Rodando no VPS, acessível apenas pela rede interna do Docker</li>
+<li>CI verde e tag <code>v0.1.0</code></li>
+</ul>
+<p><strong>Aprendizado-chave</strong>: desenhar tools MCP (nomes, descrições e schemas) que um modelo usa bem, e manter escrita fora do alcance do agente.</p>
+
+<h2 id="f2">F2 Agente mínimo</h2>
+<p><strong>Objetivo</strong>: o primeiro relatório real, de ponta a ponta. O agente lê a watchlist pelo MCP, pesquisa notícias na web e escreve uma análise com fontes citadas.</p>
+<p><strong>Escopo</strong></p>
+<ul>
+<li>App <code>agent</code> em Python com o Claude Agent SDK, conectado ao <code>market-data-mcp</code></li>
+<li>Web search habilitado, com as fontes guardadas junto do relatório</li>
+<li>Contrato do relatório em <code>contracts/</code>: JSON estruturado (ativos, fatos, fontes, alertas) e Markdown gerado a partir dele</li>
+<li>Prompts versionados em arquivo, separados do código</li>
+<li>Limites por execução: número máximo de turnos, timeout e teto de custo</li>
+<li>CLI: <code>radar run --watchlist</code> e <code>radar run --ticker PETR4</code></li>
+<li>Registro de cada execução: duração, tokens, custo e tools chamados</li>
+<li>Primeiros 10 casos do golden set salvos em <code>evals/</code> a partir de execuções reais</li>
+</ul>
+<p><strong>Critério de pronto</strong></p>
+<ul class="check">
+<li>Relatório da watchlist gerado no VPS por um comando, com fontes verificáveis</li>
+<li>Execução respeita o teto de custo e para com erro claro quando estoura</li>
+<li>Custo médio por relatório medido e registrado na doc da fase</li>
+<li>Tag <code>v0.2.0</code></li>
+</ul>
+<p><strong>Aprendizado-chave</strong>: o loop do agente na prática, quando usar tool ou deixar o modelo raciocinar, e como controlar custo e saída estruturada.</p>
+
+<h2 id="f3">F3 RAG</h2>
+<p><strong>Objetivo</strong>: dar memória ao agente. Ele passa a comparar o presente com relatórios anteriores e com documentos de RI, por meio de um segundo MCP server, agora em Python.</p>
+<p><strong>Escopo</strong></p>
+<ul>
+<li>Schema <code>knowledge</code> com pgvector e índice HNSW</li>
+<li>Ingestão: relatórios do próprio Radar, notícias já coletadas e PDFs de RI enviados por você</li>
+<li>Chunking por seção, com metadados (ativo, data, fonte, tipo)</li>
+<li>Busca híbrida: similaridade vetorial combinada com busca textual do Postgres, filtrada por ativo e período</li>
+<li>App <code>knowledge-mcp</code> com os tools <code>search_knowledge</code> e <code>get_document</code></li>
+<li>Indexação automática de cada relatório novo</li>
+<li>Conjunto de 20 perguntas com o trecho esperado, para medir o retrieval</li>
+</ul>
+<p><strong>Critério de pronto</strong></p>
+<ul class="check">
+<li>Relatório novo cita explicitamente uma análise anterior quando ela existe</li>
+<li>recall@5 medido no conjunto de perguntas e registrado na doc da fase</li>
+<li>Escolha de embeddings registrada em ADR, com o resultado da comparação</li>
+<li>Tag <code>v0.3.0</code></li>
+</ul>
+<p><strong>Aprendizado-chave</strong>: RAG que se mede. Chunking, metadados e busca híbrida decididos por número, não por intuição.</p>
+
+<h2 id="f4">F4 Relatórios, portal e newsletter</h2>
+<p><strong>Objetivo</strong>: transformar o núcleo em produto. O relatório sai sozinho toda semana, fica no portal para download e chega por e-mail.</p>
+<p><strong>Escopo</strong></p>
+<ul>
+<li>Render do relatório em HTML e PDF a partir do Markdown, com layout próprio</li>
+<li>Schema <code>reports</code> com metadados e arquivos em volume persistente</li>
+<li>Fila simples em <code>jobs</code> (Postgres), com status: pendente, rodando, concluído, falhou</li>
+<li>Scheduler semanal no <code>agent</code> e worker que consome a fila</li>
+<li>Portal Next.js: lista com filtros por ativo e data, visualização, download em PDF e botão "analisar agora"</li>
+<li>Acesso ao portal protegido (autenticação no Caddy ou login único)</li>
+<li>Newsletter: resumo da semana com link para o relatório completo</li>
+</ul>
+<p><strong>Critério de pronto</strong></p>
+<ul class="check">
+<li>Relatório semanal gerado sem intervenção, visível no portal e recebido por e-mail</li>
+<li>Análise sob demanda disparada pelo portal aparece pronta na lista</li>
+<li>Portal inacessível sem autenticação</li>
+<li>Tag <code>v0.4.0</code></li>
+</ul>
+<p><strong>Aprendizado-chave</strong>: agente assíncrono de verdade, com fila, estados de execução e falhas que não se perdem.</p>
+
+<h2 id="f5">F5 CI/CD, deploy e operação</h2>
+<p><strong>Objetivo</strong>: merge na <code>main</code> vira deploy em produção sem ninguém entrar no servidor, com rollback simples e alerta quando algo cair.</p>
+<p><strong>Escopo</strong></p>
+<ul>
+<li>Workflows por app com filtro de caminho: lint, testes, build da imagem, scan com Trivy e push no GHCR com a tag do commit</li>
+<li>Job de deploy via SSH com um usuário <code>deploy</code> dedicado, chave própria e permissão só para o Compose</li>
+<li>Ambiente <code>production</code> no GitHub com aprovação manual antes do deploy</li>
+<li>Healthchecks em todos os containers e limites de memória para caber nos 8 GB</li>
+<li>Rollback para a tag anterior com um comando documentado</li>
+<li>Backup diário do Postgres com cópia fora do VPS e teste de restore</li>
+<li>Monitoramento de disponibilidade (Uptime Kuma) com alerta no seu e-mail ou celular</li>
+<li>Renovação de dependências com Dependabot</li>
+</ul>
+<p><strong>Critério de pronto</strong></p>
+<ul class="check">
+<li>Um PR mergeado chega a produção sem acesso manual ao VPS</li>
+<li>Rollback executado de verdade uma vez e cronometrado</li>
+<li>Restore do backup testado num banco limpo</li>
+<li>Alerta recebido ao derrubar um container de propósito</li>
+<li>Tag <code>v0.5.0</code></li>
+</ul>
+<p><strong>Aprendizado-chave</strong>: entrega contínua com segurança (menor privilégio, imagens escaneadas) e operação que se prova com testes de falha.</p>
+
+<h2 id="f6">F6 Evals, guardrails e observabilidade</h2>
+<p><strong>Objetivo</strong>: provar com números que o agente é bom e continua bom. Uma mudança de prompt, modelo ou tool que piora a qualidade é barrada no PR.</p>
+<p><strong>Escopo</strong></p>
+<ul>
+<li>Golden set com 30 a 50 casos, crescendo desde a F2</li>
+<li>Rubrica avaliada por LLM-as-judge: fidelidade às fontes, cobertura da watchlist, uso correto dos números do MCP, ausência de recomendação de investimento</li>
+<li>Checagens determinísticas: schema do JSON, toda afirmação com fonte, números conferidos contra o MCP</li>
+<li>Evals no CI como check obrigatório, com um limite mínimo de score</li>
+<li>Guardrails contra prompt injection: conteúdo da web e dos documentos tratado como dado não confiável, agente sem tools de escrita, saída validada antes de publicar</li>
+<li>Tracing por execução com OpenTelemetry e Langfuse: cada passo, tool, latência e custo</li>
+<li>Painel de custo por relatório e alerta quando o gasto mensal passar do teto</li>
+</ul>
+<p><strong>Critério de pronto</strong></p>
+<ul class="check">
+<li>Um PR que piora o score de propósito é bloqueado pelo CI</li>
+<li>Uma página com instrução maliciosa é ignorada pelo agente, com caso no golden set</li>
+<li>Trace completo de uma execução visível no painel</li>
+<li>Tag <code>v1.0.0</code>: o Radar está completo</li>
+</ul>
+<p><strong>Aprendizado-chave</strong>: qualidade de agente como engenharia, com evals versionados, guardrails testados e observabilidade que explica cada resposta.</p>
+
+<h2 id="f7">F7 Ponte para o corporativo</h2>
+<p><strong>Objetivo</strong>: transformar o que o Radar provou numa proposta de piloto no trabalho. O candidato natural é um agente de triagem de incidentes PIX, somente leitura.</p>
+<div class="tw"><table>
+<thead><tr><th>Padrão provado no Radar</th><th>Equivalente no piloto PIX</th></tr></thead>
+<tbody>
+<tr><td><code>market-data-mcp</code> em Spring AI</td><td>MCP sobre logs, estado do ledger e status de transações, só leitura</td></tr>
+<tr><td><code>knowledge-mcp</code> com RAG</td><td>RAG sobre runbooks, postmortems e documentação dos serviços</td></tr>
+<tr><td>Web search com fontes citadas</td><td>Diagnóstico com evidências citadas (linhas de log, IDs de transação)</td></tr>
+<tr><td>Relatório no portal e e-mail</td><td>Diagnóstico postado no canal do incidente ou no ticket</td></tr>
+<tr><td>Golden set de relatórios</td><td>Golden set de incidentes já resolvidos</td></tr>
+<tr><td>Guardrails e tracing</td><td>Trilha de auditoria completa e mascaramento de dados pessoais</td></tr>
+</tbody></table></div>
+<p><strong>Escopo</strong></p>
+<ul>
+<li>Arquitetura de referência do agente corporativo, derivada da do Radar</li>
+<li>Checklist de conformidade: LGPD, dados de clientes, onde os dados podem ser processados, trilha de auditoria</li>
+<li>Plano de rollout: shadow mode, depois assistido, depois autônomo só nas faixas de confiança</li>
+<li>Métricas de sucesso do piloto: tempo de triagem, acerto do diagnóstico e horas de N2 economizadas</li>
+</ul>
+<p><strong>Critério de pronto</strong></p>
+<ul class="check">
+<li>Documento de arquitetura de referência revisado</li>
+<li>Proposta de piloto apresentada, com escopo, riscos e métricas</li>
+</ul>
+<p><strong>Aprendizado-chave</strong>: levar um padrão de agente de um projeto pessoal para um ambiente regulado, sabendo exatamente o que muda e o que não muda.</p>
+
+<h2 id="riscos">Riscos, custos e decisões em aberto</h2>
+<p>O maior risco é o custo da API sem controle; o segundo, o escopo crescer sem fechar fases. Os dois têm mitigação desde a F2.</p>
+<div class="tw"><table>
+<thead><tr><th>Risco</th><th>Mitigação</th><th>Fase</th></tr></thead>
+<tbody>
+<tr><td>Gasto com a API da Anthropic foge do controle</td><td>Teto por execução, limite mensal no console da Anthropic, alerta de custo</td><td>F2, F6</td></tr>
+<tr><td>Escopo cresce e nenhuma fase fecha</td><td>Fase só fecha pelo critério de pronto; ideia nova vai para o backlog</td><td>Todas</td></tr>
+<tr><td>API de cotações gratuita muda limites ou termos</td><td>Cliente isolado atrás de uma interface; cache local</td><td>F1</td></tr>
+<tr><td>Prompt injection vindo de páginas e PDFs</td><td>Conteúdo externo como dado não confiável, agente sem tools de escrita, casos no golden set</td><td>F2, F6</td></tr>
+<tr><td>8 GB de RAM ficam curtos (JVM, Postgres, Next.js)</td><td>Limites de memória por container, JVM ajustada, medir antes de crescer o plano</td><td>F5</td></tr>
+<tr><td>Conteúdo lido como recomendação de investimento</td><td>ADR-006, aviso em todo relatório, critério na rubrica de evals</td><td>F2, F6</td></tr>
+<tr><td>Perda de dados no VPS</td><td>Backup diário fora do VPS e restore testado</td><td>F5</td></tr>
+</tbody></table></div>
+<p><strong>Custos recorrentes</strong></p>
+<div class="tw"><table>
+<thead><tr><th>Item</th><th>Custo</th></tr></thead>
+<tbody>
+<tr><td>VPS Hostinger KVM 2</td><td>Já contratado</td></tr>
+<tr><td>Domínio <code>jandetech.com</code></td><td>Grátis no 1º ano; conferir a renovação</td></tr>
+<tr><td>API da Anthropic</td><td>Variável; teto mensal a definir por você antes da F2</td></tr>
+<tr><td>Embeddings, cotações, e-mail, Langfuse</td><td>Planos gratuitos devem bastar; confirmar em cada fase</td></tr>
+<tr><td>GitHub</td><td>Gratuito</td></tr>
+</tbody></table></div>
+<p><strong>Decisões em aberto</strong></p>
+<ul class="check">
+<li>Repositório público ou privado (F0)</li>
+<li>Provedor de cotações da B3 (F1)</li>
+<li>Teto mensal de gasto com a API da Anthropic (F2)</li>
+<li>Provedor de embeddings (F3)</li>
+<li>Provedor de e-mail (F4)</li>
+<li>Langfuse Cloud ou self-host (F6)</li>
+</ul>
+
+<h2 id="template">Template de documentação por fase</h2>
+<p>Cada fase tem um <code>docs/fases/FX/README.md</code> com esta estrutura. Ele nasce no primeiro PR da fase e fecha no último.</p>
+<pre><code># FX — &lt;nome da fase&gt;
+
+Status: em andamento | concluída em &lt;data&gt; · Tag: vX.Y.Z
+
+## Objetivo
+Uma frase: o que existe em produção ao final da fase.
+
+## Escopo
+- Dentro:
+- Fora:
+
+## Decisões
+- ADR-00X: &lt;título&gt; (link)
+
+## Arquitetura da fase
+Diagrama ou descrição do que mudou em relação à fase anterior.
+
+## Como rodar localmente
+Comandos, variáveis de ambiente (.env.example) e dependências.
+
+## Como testar
+Testes automatizados, testes manuais e o que observar.
+
+## Deploy
+O que muda no Compose, no CI/CD e no VPS.
+
+## Critério de pronto
+- [ ] ...
+
+## Métricas
+Custo por execução, latência, recall@k, score de evals (o que se aplicar).
+
+## Lições aprendidas
+O que funcionou, o que não funcionou, o que levar para o corporativo.
+
+## Próximos passos
+O que fica para a próxima fase ou para o backlog.</code></pre>
+
+<footer>Radar Agent · Plano de Desenvolvimento v1 · 30/11/2026 · radar.jandetech.com</footer>
+</main>
+</body>
+</html>
