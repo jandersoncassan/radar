@@ -64,8 +64,8 @@ Próximas vezes: `~/radar/infra/scripts/deploy.sh`.
 
 ## Critério de pronto
 
-- [ ] Primeiro PR aberto, revisado e mergeado na `main` protegida
-- [ ] `https://radar.jandetech.com` servido pelo Compose do repositório
+- [x] Primeiro PR aberto, revisado e mergeado na `main` protegida (PR #1, 2026-11-30)
+- [x] `https://radar.jandetech.com` servido pelo Compose do repositório (2026-11-30)
 - [ ] Push com uma chave falsa bloqueado pelo push protection
 - [ ] Este README fechado com lições aprendidas
 
@@ -75,7 +75,27 @@ Não se aplica nesta fase.
 
 ## Lições aprendidas
 
-A preencher ao fechar a fase.
+### O que funcionou bem
+
+- Proteção de branch com rulesets do GitHub: PR obrigatório, bloqueio de force push e check de CI obrigatório transformam boas práticas em regra, não em disciplina. Foi o ponto alto da fase.
+- Push direto na `main` recusado (`push declined due to repository rule violations`): o teste prova a regra em segundos.
+- A trava `${VAR:?mensagem}` no Compose impediu subir o Caddy sem `.env`, com erro claro em vez de um serviço quebrado.
+- Teste de ponta a ponta com um Caddy temporário antes do repositório validou firewall, DNS e certificado de uma vez.
+
+### Armadilhas encontradas
+
+- Ruleset criado sem branch alvo não se aplica a nada (aviso "does not target any resources"); é preciso incluir o default branch.
+- O check obrigatório só aparece para seleção depois que o CI roda pela primeira vez; por isso ele entra no ruleset depois do primeiro PR.
+- O firewall do painel veio com uma regra `Accept · TCP · Any · Any` que anulava o Drop final.
+- O Docker contorna o `ufw`; o filtro tem que ficar no firewall do provedor.
+- `dpkg-reconfigure unattended-upgrades` não gravou a linha que instala as atualizações; conferir o arquivo sempre.
+- No Windows, o bit de executável não é registrado sozinho: `git update-index --chmod=+x`. Fins de linha ficam garantidos pelo `.gitattributes`.
+
+### Para levar ao corporativo
+
+- Rulesets com check obrigatório e template de PR com checklist de segurança como padrão de todo repositório novo.
+- ADRs desde o primeiro dia, curtos e com alternativas consideradas.
+- Runbook escrito durante a execução, não depois.
 
 ## Próximos passos
 
