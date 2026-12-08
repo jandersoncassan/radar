@@ -10,5 +10,6 @@ Decisões de arquitetura do Radar Agent. Um ADR registra **uma** decisão: o con
 | [ADR-004](ADR-004-compose-em-vps-unico.md) | Docker Compose num único VPS; só o Caddy exposto | Aceito |
 | [ADR-005](ADR-005-agente-python-claude-agent-sdk.md) | Agente em Python com o Claude Agent SDK | Aceito |
 | [ADR-006](ADR-006-conteudo-informativo.md) | Conteúdo informativo, sem recomendação de investimento | Aceito |
+| [ADR-007](ADR-007-provedor-cotacoes-bolsai.md) | Provedor de dados de mercado: bolsai gratuito atrás de uma porta | Aceito |
 
 Novo ADR: copie [o template](ADR-000-template.md) com o próximo número.

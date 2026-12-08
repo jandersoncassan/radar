@@ -7,7 +7,7 @@ Plano vivo do projeto. Toda mudança entra por PR; o histórico de versões é o
 | Fase | Tema | Status | Documento | Tag |
 | --- | --- | --- | --- | --- |
 | F0 | Fundação | Concluída em 2026-11-30 | [F0](../fases/F0/README.md) | — |
-| F1 | market-data-service + MCP server | Próxima | — | `v0.1.0` |
+| F1 | market-data-service + MCP server | Em andamento | [F1](../fases/F1/README.md) | `v0.1.0` |
 | F2 | Agente mínimo | Planejada | — | `v0.2.0` |
 | F3 | RAG | Planejada | — | `v0.3.0` |
 | F4 | Relatórios, portal e newsletter | Planejada | — | `v0.4.0` |
@@ -91,7 +91,7 @@ A stack mistura Java e Python de propósito: é o mesmo cenário do corporativo,
 | Modelo | Claude Sonnet como padrão; Haiku para tarefas simples | F2 | Equilíbrio custo e qualidade; o modelo fica em configuração |
 | Busca web | Web search da API da Anthropic | F2 | Sem outro fornecedor; fontes já vêm citadas |
 | MCP de dados | Java 25 + Spring Boot + Spring AI MCP Server (Streamable HTTP) | F1 | Padrão do corporativo: expor sistemas Java como tools |
-| Cotações | API pública da B3 (provedor em aberto) | F1 | Avaliar limites e termos de uso do plano gratuito |
+| Cotações | bolsai, plano gratuito, atrás da porta `MarketDataProvider` ([ADR-007](../adr/ADR-007-provedor-cotacoes-bolsai.md)) | F1 | Cotação, estatísticas e fundamentos grátis; histórico próprio via snapshot diário |
 | RAG | Postgres + pgvector, busca híbrida (vetor + texto) | F3 | Um banco só, sem infra extra no VPS de 8 GB |
 | Embeddings | Provedor em aberto (API ou modelo local) | F3 | Qualidade em português e custo |
 | Portal | Next.js (TypeScript) | F4 | Lista, download e disparo de jobs |
@@ -100,7 +100,7 @@ A stack mistura Java e Python de propósito: é o mesmo cenário do corporativo,
 | Observabilidade | OpenTelemetry + Langfuse (Cloud ou self-host, em aberto) | F6 | Trace por execução, custo e latência |
 | Infra | Hostinger KVM 2, Docker Compose, Caddy, GHCR, GitHub Actions | F0 | Provisionado e endurecido |
 
-Decisões registradas: [docs/adr](../adr/README.md) (ADR-001 a ADR-006).
+Decisões registradas: [docs/adr](../adr/README.md) (ADR-001 a ADR-007).
 
 ## Forma de trabalho
 
@@ -123,9 +123,9 @@ Entregue: VPS endurecido ([runbook](../runbooks/vps-hostinger.md)), domínio e H
 ### Escopo
 
 - Domínio: watchlist e carteira fictícia, schema `market` versionado com Flyway
-- Cliente da API de cotações, com cache, timeout e retry
-- Indicadores: variação no período, médias móveis e volatilidade
-- Tools MCP somente leitura: `list_watchlist`, `get_quote`, `get_history`, `get_indicators`
+- Porta `MarketDataProvider` com o adaptador da bolsai: normalização de unidades e datas, cache, timeout e retry
+- Snapshot diário (cotação e estatísticas) gravado no Postgres, formando o histórico próprio
+- Tools MCP somente leitura: `list_watchlist`, `get_quote`, `get_risk_stats`, `get_fundamentals`, `get_history`
 - Alteração da watchlist fora do agente, por endpoint REST administrativo
 - Testes unitários e de integração com Testcontainers
 - Container na rede interna, sem porta publicada
@@ -310,7 +310,7 @@ Entregue: VPS endurecido ([runbook](../runbooks/vps-hostinger.md)), domínio e H
 ### Decisões
 
 - [x] Repositório público (F0, 2026-11-30)
-- [ ] Provedor de cotações da B3 (F1)
+- [x] Provedor de cotações da B3: bolsai gratuito (F1, 2026-12-08, ADR-007)
 - [ ] Teto mensal de gasto com a API da Anthropic (F2)
 - [ ] Provedor de embeddings (F3)
 - [ ] Provedor de e-mail (F4)
