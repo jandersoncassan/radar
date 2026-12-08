@@ -10,7 +10,7 @@ Agente de inteligência de mercado: pesquisa notícias, cruza com dados de merca
 
 | Fase | Tema | Status |
 | --- | --- | --- |
-| F0 | Fundação: repositório, ADRs, Compose, CI básico | Em andamento |
+| F0 | Fundação: repositório, ADRs, Compose, CI básico | Concluída |
 | F1 | market-data-service + MCP server (Spring AI) | Planejada |
 | F2 | Agente mínimo (Claude Agent SDK) | Planejada |
 | F3 | RAG (pgvector + knowledge-mcp) | Planejada |
@@ -19,7 +19,7 @@ Agente de inteligência de mercado: pesquisa notícias, cruza com dados de merca
 | F6 | Evals, guardrails e observabilidade | Planejada |
 | F7 | Ponte para o corporativo | Planejada |
 
-Plano completo: [docs/plano](docs/plano/).
+Plano completo e vivo: [docs/plano/plano.md](docs/plano/plano.md).
 
 ## Arquitetura
 

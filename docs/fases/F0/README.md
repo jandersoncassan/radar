@@ -1,6 +1,6 @@
 # F0 — Fundação
 
-Status: em andamento · Tag: nenhuma (a F1 gera `v0.1.0`)
+Status: concluída em 2026-11-30 · Tag: nenhuma (a F1 gera `v0.1.0`)
 
 ## Objetivo
 
@@ -66,8 +66,8 @@ Próximas vezes: `~/radar/infra/scripts/deploy.sh`.
 
 - [x] Primeiro PR aberto, revisado e mergeado na `main` protegida (PR #1, 2026-11-30)
 - [x] `https://radar.jandetech.com` servido pelo Compose do repositório (2026-11-30)
-- [ ] Push com uma chave falsa bloqueado pelo push protection
-- [ ] Este README fechado com lições aprendidas
+- [x] Push com um token real de teste bloqueado pelo push protection (2026-11-30)
+- [x] Este README fechado com lições aprendidas
 
 ## Métricas
 
