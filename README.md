@@ -11,7 +11,7 @@ Agente de inteligência de mercado: pesquisa notícias, cruza com dados de merca
 | Fase | Tema | Status |
 | --- | --- | --- |
 | F0 | Fundação: repositório, ADRs, Compose, CI básico | Concluída |
-| F1 | market-data-service + MCP server (Spring AI) | Planejada |
+| F1 | market-data-service + MCP server (Spring AI) | Em andamento |
 | F2 | Agente mínimo (Claude Agent SDK) | Planejada |
 | F3 | RAG (pgvector + knowledge-mcp) | Planejada |
 | F4 | Relatórios, portal e newsletter | Planejada |
